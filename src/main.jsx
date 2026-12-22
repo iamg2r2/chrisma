@@ -4,7 +4,7 @@ import { demoMode, supabase } from "./supabase";
 import "./style.css";
 
 function App() {
-  const [view,setView]=useState("welcome"),[session,setSession]=useState(null),[email,setEmail]=useState(""),[password,setPassword]=useState(""),[code,setCode]=useState(""),[names,setNames]=useState(""),[invites,setInvites]=useState([]),[message,setMessage]=useState(""),[busy,setBusy]=useState(false),[isOperator,setIsOperator]=useState(false);
+  const [view,setView]=useState("welcome"),[session,setSession]=useState(null),[email,setEmail]=useState(""),[password,setPassword]=useState(""),[code,setCode]=useState(""),[names,setNames]=useState(""),[invites,setInvites]=useState([]),[message,setMessage]=useState(""),[busy,setBusy]=useState(false),[isOperator,setIsOperator]=useState(false),[gameStatus,setGameStatus]=useState(null),[candidates,setCandidates]=useState([]),[chosen,setChosen]=useState("");
 
   useEffect(()=>{
     if("serviceWorker" in navigator) navigator.serviceWorker.register(import.meta.env.BASE_URL+"sw.js").catch(console.error);
@@ -50,8 +50,33 @@ function App() {
     if(error||data?.error){setMessage(error?.message||data.error);return;}
     setInvites(data.invites||[]);setNames("");setMessage("Invitation codes created. Copy and share each code privately.");
   }
-  async function signOut(){await supabase.auth.signOut();setSession(null);setView("welcome");}
 
+  async function refreshGame(){
+    const {data,error}=await supabase.functions.invoke("assignments",{body:{action:"status"}});
+    if(error){setMessage(error.message);return;}
+    setGameStatus(data?.data||null);
+    if(data?.data?.phase==="in_progress"&&!data?.data?.has_selected){
+      const res=await supabase.functions.invoke("assignments",{body:{action:"candidates"}});
+      if(!res.error)setCandidates(res.data?.data||[]);
+    }
+  }
+  async function choosePerson(e){
+    e.preventDefault();setBusy(true);setMessage("");
+    const {data,error}=await supabase.functions.invoke("assignments",{body:{action:"choose",target_participant_id:chosen}});
+    setBusy(false);
+    if(error){setMessage(error.message);await refreshGame();return;}
+    setMessage(data?.data?.circle_completed?"The circle is complete!":"Your choice is safely recorded.");
+    setChosen("");await refreshGame();
+  }
+  async function startGame(){
+    setBusy(true);setMessage("");
+    const {data,error}=await supabase.functions.invoke("assignments",{body:{action:"start"}});
+    setBusy(false);setMessage(error?.message||"Private choices are now open.");
+    await refreshGame();
+  }
+  async function signOut(){await supabase.auth.signOut();setSession(null);setView("welcome");setGameStatus(null);}
+
+  useEffect(()=>{if(session&&!isOperator)refreshGame();},[session,isOperator]);
   if(demoMode) return <main className="app-shell"><header className="topbar"><div className="wordmark"><span className="brand-spark">✳</span>chrisma</div><span className="top-note">THE CHRISTMAS DARE CLUB</span></header><section className="setup-card"><span className="mini-label">ONE LAST LITTLE SETUP</span><h1>Let’s get<br/><em>Chrisma</em> connected.</h1><p>The live registration flow is ready in the app code. Add the Supabase project URL and publishable key to your deployment environment, then set VITE_DEMO_MODE to false.</p><p>Project: <strong>rsnwqsypdldklqxywoor</strong></p></section></main>;
 
   return <main className="app-shell">
@@ -85,14 +110,19 @@ function App() {
         </form>
         {invites.length>0&&<div className="invite-list">{invites.map(item=><div className="invite-row" key={item.code}><div><strong>{item.display_name}</strong><code>{item.code}</code></div><button type="button" onClick={()=>navigator.clipboard.writeText(item.code)}>Copy code</button></div>)}</div>}
         {message&&<p className="notice">{message}</p>}
+        <div className="assignment-start"><h3>Open the private circle</h3><p>Participants choose independently. Nobody is handed a turn, and assignments remain hidden until the full circle is validated.</p><button className="action-button" type="button" disabled={busy} onClick={startGame}>Open private choices ↗</button></div>
         <button className="text-button" onClick={signOut}>Sign out</button>
       </div>
     </section> : session ? <section className="work-area">
       <div className="paper-card participant-card">
-        <span className="mini-label">YOU’RE ON THE LIST!</span><div className="big-sticker">✳</div>
-        <h2>You’re in.<br/><em>Lovely stuff.</em></h2>
-        <p>Your sign-in is working. The participant game space is still being built, so the dares and secret assignments are not live yet.</p>
-        <button className="text-button" onClick={signOut}>Sign out</button>
+        <span className="mini-label">YOUR PRIVATE CHRISMA SPACE</span><div className="big-sticker">✳</div>
+        <h2>{gameStatus?.phase==="completed"?"The circle is closed.":gameStatus?.has_selected?"Your secret is safe.":"Welcome to the circle."}</h2>
+        {gameStatus?.phase==="not_started"||!gameStatus ? <p>The organiser is getting the circle ready. Your private selection space will appear when choices open.</p> :
+         gameStatus?.phase==="completed" ? <><p>Your secret assignment:</p><h3 className="assigned-name">{gameStatus.assigned_person||"Your person"}</h3><p>Only you can see who you are surprising. Keep it under wraps.</p></> :
+         gameStatus?.has_selected ? <><p>Your choice has been recorded privately. We’ll reveal your person once the whole circle is complete.</p><p className="progress-note">{gameStatus.selection_count} of {gameStatus.participant_count} choices made</p></> :
+         <><p>Choose one person from the circle. Your choice is private. You won’t be told who chose you.</p><form onSubmit={choosePerson}><label htmlFor="target-person">WHO WILL YOU SURPRISE?</label><select id="target-person" value={chosen} onChange={e=>setChosen(e.target.value)} required><option value="">Choose a person…</option>{candidates.map(p=><option key={p.participant_id} value={p.participant_id}>{p.display_name}</option>)}</select><button className="action-button" disabled={busy||!chosen}>{busy?"Saving…":"Keep my choice secret ↗"}</button></form><p className="progress-note">{gameStatus.selection_count} of {gameStatus.participant_count} choices made</p></>}
+        {message&&<p className="notice">{message}</p>}
+        <button className="text-button" onClick={refreshGame}>Refresh status</button><button className="text-button" onClick={signOut}>Sign out</button>
       </div>
     </section> : <section className="entry-layout">
       <div className="entry-aside">
