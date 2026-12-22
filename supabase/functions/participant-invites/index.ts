@@ -23,9 +23,21 @@ Deno.serve(async (req: Request) => {
   const anon = Deno.env.get("SUPABASE_ANON_KEY")!;
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
-  let body: { action?: string; invites?: { display_name: string }[]; code?: string; email?: string; password?: string };
+  let body: { action?: string; invites?: { display_name: string }[]; code?: string; email?: string };
   try { body = await req.json(); } catch { return reply({ error: "Invalid JSON" }, 400); }
   const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
+
+  if (body.action === "bootstrap_operator") {
+    const email = (body.email ?? "").trim().toLowerCase();
+    if (email !== "georgegrroy@gmail.com") return reply({ error: "This email is not authorized for initial setup." }, 403);
+    if (!token) return reply({ error: "Sign in after accepting the email invitation." }, 401);
+    const auth = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { data: userData, error: authError } = await auth.auth.getUser(token);
+    if (authError || !userData.user || userData.user.email?.toLowerCase() !== email) return reply({ error: "Sign in with the authorized email address." }, 403);
+    const { data, error } = await admin.rpc("chrisma_bootstrap_first_operator", { p_user_id: userData.user.id });
+    if (error) return reply({ error: error.message }, 403);
+    return reply({ operator: data === true, message: "Initial Dare Desk operator configured." });
+  }
 
   if (body.action === "register") {
     const code = (body.code ?? "").trim().toUpperCase();
