@@ -53,11 +53,17 @@ Deno.serve(async (req: Request) => {
 
   }
 
-  if (body.action === "create_invites") {
-    if (!token) return reply({ error: "Sign in as an operator first." }, 401);
+  if (body.action === "operator_status" || body.action === "create_invites") {
+    if (!token) return reply({ error: "Sign in first." }, 401);
     const auth = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data: userData, error: authError } = await auth.auth.getUser(token);
     if (authError || !userData.user) return reply({ error: "Invalid session." }, 401);
+    const { data: operator, error: roleError } = await admin.rpc("chrisma_is_operator", { p_actor_user_id: userData.user.id });
+    if (roleError || operator !== true) {
+      if (body.action === "operator_status") return reply({ operator: false });
+      return reply({ error: "Dare Desk access is restricted to authorized operators." }, 403);
+    }
+    if (body.action === "operator_status") return reply({ operator: true });
     const names = body.invites ?? [];
     if (!Array.isArray(names) || names.length < 1 || names.length > 100) return reply({ error: "Provide 1–100 participant names." }, 400);
     const generated = names.map((item) => ({ display_name: (item.display_name ?? "").trim(), code: newCode() }));
