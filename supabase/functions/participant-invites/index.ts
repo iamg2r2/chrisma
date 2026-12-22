@@ -30,27 +30,23 @@ Deno.serve(async (req: Request) => {
   if (body.action === "register") {
     const code = (body.code ?? "").trim().toUpperCase();
     const email = (body.email ?? "").trim().toLowerCase();
-    const password = body.password ?? "";
-    if (!/^[A-F0-9]{4}(-[A-F0-9]{4}){3}$/.test(code) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 10) {
-      return reply({ error: "Enter a valid invite code, email, and password (at least 10 characters)." }, 400);
+    if (!/^[A-F0-9]{4}(-[A-F0-9]{4}){3}$/.test(code) || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+      return reply({ error: "Enter a valid invite code and email address." }, 400);
     }
-    const { data: created, error: createError } = await admin.auth.admin.createUser({
-      email, password, email_confirm: false, user_metadata: { chrisma_invite_registration: true },
+    // Supabase sends the account invitation; the participant sets their password through its secure link.
+    const { data: invited, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
+      redirectTo: Deno.env.get("APP_SITE_URL") ?? undefined,
     });
-    if (createError || !created.user) return reply({ error: createError?.message ?? "Could not create account." }, 400);
+    if (inviteError || !invited.user) return reply({ error: inviteError?.message ?? "Could not send account invitation." }, 400);
     const { error } = await admin.rpc("chrisma_claim_invite", {
-      p_code_hash: await digest(code), p_auth_user_id: created.user.id,
+      p_code_hash: await digest(code), p_auth_user_id: invited.user.id,
     });
     if (error) {
-      await admin.auth.admin.deleteUser(created.user.id);
+      await admin.auth.admin.deleteUser(invited.user.id);
       return reply({ error: "That invitation is invalid, expired, or already used." }, 400);
     }
-    const { error: mailError } = await admin.auth.admin.generateLink({
-      type: "signup", email, password, options: { redirectTo: Deno.env.get("APP_SITE_URL") ?? undefined },
-    });
-    // Supabase Auth confirmation delivery is configured in the project; account remains unverified until link/OTP completion.
-    if (mailError) return reply({ registered: true, verification_required: true, message: "Account created. Request a verification email from the sign-in screen." });
-    return reply({ registered: true, verification_required: true, message: "Check your email to verify your Chrisma account." });
+    return reply({ registered: true, verification_required: true, message: "Check your email for the secure Chrisma account link." });
+
   }
 
   if (body.action === "create_invites") {
