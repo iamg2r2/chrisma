@@ -39,7 +39,7 @@ function App() {
     e.preventDefault();setBusy(true);setMessage("");
     const {data,error}=await supabase.functions.invoke("participant-invites",{body:{action:"register",code:code.trim().toUpperCase(),email:email.trim().toLowerCase()}});
     setBusy(false);setMessage(error?.message||data?.error||data?.message||"Check your email for the secure account link.");
-    if(!error&&data?.registered){setCode("");setView("login");}
+    if(!error&&data?.registered){setCode("");setPassword("");setView("login");}
   }
   async function createInvites(e){
     e.preventDefault();setBusy(true);setMessage("");setInvites([]);
