@@ -2,8 +2,17 @@
 
 A playful, mobile-first Christmas dare PWA built with React, Vite and Supabase.
 
-Starter source is being added. The app currently runs in demo mode; secure secret assignments, anonymous dare routing, the Christmas Dare Desk operator flow, and remote push notifications must be completed and tested before real participants use it.
+## Deployment configuration
+
+The GitHub Pages workflow builds the app using these repository Actions secrets:
+
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_ANON_KEY`
+
+The workflow sets `VITE_DEMO_MODE=false` for production builds. After changing either secret, push a commit to `main` or run the **Deploy Chrisma to GitHub Pages** workflow again so the new values are included in the build.
 
 Supabase project: `rsnwqsypdldklqxywoor` (Mumbai, ap-south-1).
 
-See the source and deployment notes in this repository as they are added.
+## Current scope
+
+The registration and operator invitation flows are implemented. Secret assignment, anonymous dare routing, the Christmas Dare Desk publishing flow, and remote push notifications still require completion and testing before real participants use the app.
