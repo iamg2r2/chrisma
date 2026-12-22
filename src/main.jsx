@@ -1,36 +1,18 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { demoMode, supabase } from "./supabase";
 import "./style.css";
-
 function App() {
-  const [page, setPage] = useState("home");
-  const [dare, setDare] = useState("");
-  const [sent, setSent] = useState(false);
-  const [installed, setInstalled] = useState(false);
-  async function enableNotifications() {
-    if (!("Notification" in window)) return alert("Notifications are not supported in this browser.");
-    const permission = await Notification.requestPermission();
-    alert(permission === "granted" ? "Notifications are enabled on this device. Remote push still needs server setup." : "Notification permission was not granted.");
-  }
-  function submitDare(e) { e.preventDefault(); if (dare.trim().length < 5) return; setSent(true); setDare(""); }
-  React.useEffect(() => { if ("serviceWorker" in navigator) navigator.serviceWorker.register(import.meta.env.BASE_URL + "sw.js").catch(console.error); }, []);
-  return <main className="shell">
-    <header><div className="brand"><span className="brand-mark">✳</span><span>chrisma</span></div><span className="season">THE CHRISTMAS DARE CLUB</span></header>
-    <section className="hero">
-      <div className="sparkle s1">✦</div><div className="sparkle s2">✳</div>
-      <div className="eyebrow">A LITTLE MISCHIEF. A LOT OF JOY.</div>
-      <h1>Make this<br/><em>Christmas</em><br/>unforgettable.</h1>
-      <p>Kind dares, secret surprises, and tiny moments that bring us closer.</p>
-      <div className="mascot" aria-label="Friendly star character"><span>✦</span><i>••</i><b>⌣</b></div>
-      <button className="primary" onClick={() => setPage("send")}>Send a little dare <span>↗</span></button>
-    </section>
-    <nav><button className={page==="home"?"active":""} onClick={()=>setPage("home")}>Home</button><button className={page==="send"?"active":""} onClick={()=>setPage("send")}>Send a dare</button><button className={page==="inbox"?"active":""} onClick={()=>setPage("inbox")}>My surprises</button></nav>
-    {page==="send" && <section className="panel"><div className="eyebrow">PASS THE JOY ALONG</div><h2>Send a secret dare</h2><p>Write a fun, kind challenge for your chosen Christmas person.</p><form onSubmit={submitDare}><label>Your dare</label><textarea value={dare} onChange={e=>setDare(e.target.value)} placeholder="Challenge them to sing their favourite Christmas song..." maxLength={240}/><small>{dare.length}/240 characters</small><button className="primary" type="submit">Send anonymously ↗</button></form>{sent && <p className="success">Your demo dare is ready! Live anonymous delivery is not connected yet.</p>}</section>}
-    {page==="inbox" && <section className="panel"><div className="eyebrow">A SURPRISE IS WAITING</div><h2>Your little surprises</h2><div className="empty">✧<p>Your inbox will light up when a dare arrives.</p></div></section>}
-    {page==="home" && <section className="tiles"><article><span>01 / THE GAME</span><h3>Pick your person.</h3><p>One name. One secret connection.</p></article><article><span>02 / THE FUN</span><h3>Send a dare.</h3><p>Make someone smile, laugh, or try something new.</p></article></section>}
-    <section className="utility"><button onClick={enableNotifications}>♧ Turn on notifications</button><button onClick={()=>setInstalled(true)}>＋ Add to home screen</button></section>
-    {installed && <p className="hint">On your browser menu, choose “Add to Home screen” or “Install app”.</p>}
-    <footer>Made for merry little moments <span>✳</span></footer>
-  </main>;
+ const [view,setView]=useState("welcome"),[session,setSession]=useState(null),[email,setEmail]=useState(""),[password,setPassword]=useState(""),[code,setCode]=useState(""),[names,setNames]=useState(""),[invites,setInvites]=useState([]),[message,setMessage]=useState(""),[busy,setBusy]=useState(false);
+ useEffect(()=>{if("serviceWorker"in navigator)navigator.serviceWorker.register(import.meta.env.BASE_URL+"sw.js").catch(console.error);if(!supabase)return;supabase.auth.getSession().then(({data})=>setSession(data.session));const {data:listener}=supabase.auth.onAuthStateChange((_event,next)=>setSession(next));return()=>listener.subscription.unsubscribe();},[]);
+ async function signIn(e){e.preventDefault();setBusy(true);setMessage("");const {error}=await supabase.auth.signInWithPassword({email:email.trim(),password});setBusy(false);setMessage(error?error.message:"Welcome back.");}
+ async function register(e){e.preventDefault();setBusy(true);setMessage("");const {data,error}=await supabase.functions.invoke("participant-invites",{body:{action:"register",code:code.trim().toUpperCase(),email:email.trim().toLowerCase()}});setBusy(false);setMessage(error?.message||data?.error||data?.message||"Check your email for the secure account link.");if(!error&&data?.registered){setCode("");setView("login");}}
+ async function createInvites(e){e.preventDefault();setBusy(true);setMessage("");setInvites([]);const list=names.split("\n").map(x=>x.trim()).filter(Boolean).map(display_name=>({display_name}));if(!list.length){setBusy(false);setMessage("Add at least one participant name.");return;}const {data,error}=await supabase.functions.invoke("participant-invites",{body:{action:"create_invites",invites:list}});setBusy(false);if(error||data?.error){setMessage(error?.message||data.error);return;}setInvites(data.invites||[]);setNames("");setMessage("Invitation codes created. Copy and share each code privately.");}
+ async function signOut(){await supabase.auth.signOut();setSession(null);setView("welcome");}
+ if(demoMode)return <main className="shell"><header><div className="brand"><span className="brand-mark">✳</span>chrisma</div><span className="season">THE CHRISTMAS DARE CLUB</span></header><section className="panel"><div className="eyebrow">SETUP REQUIRED</div><h2>Connect Chrisma</h2><p>The live registration flow is ready in the app code. Add the Supabase project URL and publishable key to your deployment environment, then set VITE_DEMO_MODE to false.</p><p>Project: <strong>rsnwqsypdldklqxywoor</strong></p></section></main>;
+ return <main className="shell"><header><div className="brand"><span className="brand-mark">✳</span>chrisma</div><span className="season">THE CHRISTMAS DARE CLUB</span></header>
+ <section className="hero compact"><div className="eyebrow">A LITTLE MISCHIEF. A LOT OF JOY.</div><h1>Your circle<br/><em>starts here.</em></h1><p>Come in with your invitation. The fun is better when everyone belongs.</p><div className="mascot"><span>✦</span><i>••</i><b>⌣</b></div></section>
+ {session?<section className="panel"><div className="eyebrow">THE DARE DESK</div><h2>Make invitations</h2><p>One participant name per line. Each invitation code can be used once and expires in 30 days.</p><form onSubmit={createInvites}><label>Participant names</label><textarea value={names} onChange={e=>setNames(e.target.value)} placeholder={"Alex\nJamie\nTaylor"} rows="7"/><button className="primary" disabled={busy}>{busy?"Creating…":"Create invite codes ↗"}</button></form>{invites.length>0&&<div className="invite-list">{invites.map(item=><div className="invite-row" key={item.code}><div><strong>{item.display_name}</strong><code>{item.code}</code></div><button type="button" onClick={()=>navigator.clipboard.writeText(item.code)}>Copy</button></div>)}</div>}{message&&<p className="notice">{message}</p>}<button className="quiet" onClick={signOut}>Sign out</button></section>:<section className="panel"><div className="eyebrow">YOUR INVITATION, PLEASE</div><h2>{view==="register"?"Claim your place.":"Welcome back."}</h2><div className="switch"><button className={view!=="register"?"chosen":""} onClick={()=>{setView("login");setMessage("");}}>Sign in</button><button className={view==="register"?"chosen":""} onClick={()=>{setView("register");setMessage("");}}>Register</button></div><form onSubmit={view==="register"?register:signIn}>{view==="register"&&<><label>Invitation code</label><input value={code} onChange={e=>setCode(e.target.value.toUpperCase())} placeholder="ABCD-EF12-3456-7890" autoComplete="one-time-code" required/></>}<label>Email address</label><input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" required/>{view==="login"&&<><label>Password</label><input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password" required/></>}<button className="primary" disabled={busy}>{busy?"One moment…":view==="register"?"Use my invitation ↗":"Sign in ↗"}</button></form>{message&&<p className="notice">{message}</p>}{view==="register"&&<p className="fine">Your invitation is single-use. A secure account setup email will be sent to the address you enter.</p>}</section>}
+ <footer>Made for merry little moments <span>✳</span></footer></main>;
 }
 createRoot(document.getElementById("root")).render(<App />);
