@@ -42,7 +42,7 @@ Deno.serve(async (req: Request) => {
   if (body.action === "register") {
     const code = (body.code ?? "").trim().toUpperCase();
     const email = (body.email ?? "").trim().toLowerCase();
-    if (!/^[A-F0-9]{4}(-[A-F0-9]{4}){3}$/.test(code) || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    if (!/^[A-F0-9]{4}(-[A-F0-9]{4}){3}$/.test(code) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return reply({ error: "Enter a valid invite code and email address." }, 400);
     }
     const { data: validInvite, error: validationError } = await admin.rpc("chrisma_validate_invite", {
