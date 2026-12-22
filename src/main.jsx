@@ -4,7 +4,7 @@ import { demoMode, supabase } from "./supabase";
 import "./style.css";
 
 function App() {
-  const [view,setView]=useState("welcome"),[session,setSession]=useState(null),[email,setEmail]=useState(""),[password,setPassword]=useState(""),[code,setCode]=useState(""),[names,setNames]=useState(""),[invites,setInvites]=useState([]),[message,setMessage]=useState(""),[busy,setBusy]=useState(false),[isOperator,setIsOperator]=useState(false),[gameStatus,setGameStatus]=useState(null),[candidates,setCandidates]=useState([]),[chosen,setChosen]=useState("");
+  const [view,setView]=useState("welcome"),[session,setSession]=useState(null),[email,setEmail]=useState(""),[password,setPassword]=useState(""),[code,setCode]=useState(""),[names,setNames]=useState(""),[invites,setInvites]=useState([]),[message,setMessage]=useState(""),[busy,setBusy]=useState(false),[isOperator,setIsOperator]=useState(false),[gameStatus,setGameStatus]=useState(null),[candidates,setCandidates]=useState([]),[chosen,setChosen]=useState(""),[dareText,setDareText]=useState(""),[myDares,setMyDares]=useState({received:[]}),[desk,setDesk]=useState([]);
 
   useEffect(()=>{
     if("serviceWorker" in navigator) navigator.serviceWorker.register(import.meta.env.BASE_URL+"sw.js").catch(console.error);
@@ -59,6 +59,24 @@ function App() {
       const res=await supabase.functions.invoke("assignments",{body:{action:"candidates"}});
       if(!res.error)setCandidates(res.data?.data||[]);
     }
+    if(data?.data?.phase==="completed"){
+      const res=await supabase.functions.invoke("assignments",{body:{action:"my_dares"}});
+      if(!res.error)setMyDares(res.data?.data||{received:[]});
+    }
+  }
+  async function sendDare(e){
+    e.preventDefault();setBusy(true);setMessage("");
+    const {data,error}=await supabase.functions.invoke("assignments",{body:{action:"submit_dare",dare_text:dareText.trim()}});
+    setBusy(false);setMessage(error?.message||data?.error||"Your anonymous dare has been sent.");
+    if(!error&&!data?.error){setDareText("");await refreshGame();}
+  }
+  async function loadDesk(){
+    const {data,error}=await supabase.functions.invoke("assignments",{body:{action:"desk_list"}});
+    if(error)setMessage(error.message);else setDesk(data?.data||[]);
+  }
+  async function markPosted(id){
+    const {data,error}=await supabase.functions.invoke("assignments",{body:{action:"desk_mark_posted",dare_id:id}});
+    if(error)setMessage(error.message);else{setDesk(items=>items.filter(item=>item.id!==id));setMessage("Marked as posted.");}
   }
   async function choosePerson(e){
     e.preventDefault();setBusy(true);setMessage("");
@@ -111,6 +129,7 @@ function App() {
         {invites.length>0&&<div className="invite-list">{invites.map(item=><div className="invite-row" key={item.code}><div><strong>{item.display_name}</strong><code>{item.code}</code></div><button type="button" onClick={()=>navigator.clipboard.writeText(item.code)}>Copy code</button></div>)}</div>}
         {message&&<p className="notice">{message}</p>}
         <div className="assignment-start"><h3>Open the private circle</h3><p>Participants choose independently. Nobody is handed a turn, and assignments remain hidden until the full circle is validated.</p><button className="action-button" type="button" disabled={busy} onClick={startGame}>Open private choices ↗</button></div>
+        <div className="assignment-start"><h3>Anonymous dare queue</h3><p>Only the recipient and dare are shown here. Copy each dare to the Christmas Dare Desk WhatsApp group, then mark it posted.</p><button className="text-button" type="button" onClick={loadDesk}>Refresh dare queue</button>{desk.map(item=><div className="dare-item" key={item.id}><strong>To: {item.recipient_name}</strong><p>{item.dare_text}</p><div><button type="button" onClick={()=>navigator.clipboard.writeText(item.dare_text)}>Copy dare</button><button type="button" onClick={()=>markPosted(item.id)}>Mark posted</button></div></div>)}</div>
         <button className="text-button" onClick={signOut}>Sign out</button>
       </div>
     </section> : session ? <section className="work-area">
@@ -121,6 +140,7 @@ function App() {
          gameStatus?.phase==="completed" ? <><p>Your secret assignment:</p><h3 className="assigned-name">{gameStatus.assigned_person||"Your person"}</h3><p>Only you can see who you are surprising. Keep it under wraps.</p></> :
          gameStatus?.has_selected ? <><p>Your choice has been recorded privately. We’ll reveal your person once the whole circle is complete.</p><p className="progress-note">{gameStatus.selection_count} of {gameStatus.participant_count} choices made</p></> :
          <><p>Choose one person from the circle. Your choice is private. You won’t be told who chose you.</p><form onSubmit={choosePerson}><label htmlFor="target-person">WHO WILL YOU SURPRISE?</label><select id="target-person" value={chosen} onChange={e=>setChosen(e.target.value)} required><option value="">Choose a person…</option>{candidates.map(p=><option key={p.participant_id} value={p.participant_id}>{p.display_name}</option>)}</select><button className="action-button" disabled={busy||!chosen}>{busy?"Saving…":"Keep my choice secret ↗"}</button></form><p className="progress-note">{gameStatus.selection_count} of {gameStatus.participant_count} choices made</p></>}
+        {gameStatus?.phase==="completed"&&<div className="dare-compose"><h3>Send an anonymous dare</h3><p>Send a kind, fun dare to your assigned person. Your name stays private.</p><form onSubmit={sendDare}><textarea value={dareText} onChange={e=>setDareText(e.target.value)} placeholder="Write a little Christmas dare…" maxLength={500} required/><button className="action-button" disabled={busy||dareText.trim().length<3}>Send dare ↗</button></form><h3>Your received dares</h3>{(myDares.received||[]).length===0?<p>No dares yet. Check back soon!</p>:(myDares.received||[]).map(item=><div className="dare-item" key={item.id}><p>{item.text}</p></div>)}</div>}
         {message&&<p className="notice">{message}</p>}
         <button className="text-button" onClick={refreshGame}>Refresh status</button><button className="text-button" onClick={signOut}>Sign out</button>
       </div>
