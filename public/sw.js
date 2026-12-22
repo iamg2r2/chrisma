@@ -1,0 +1,7 @@
+const CACHE = "chrisma-shell-v1";
+const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
+self.addEventListener("install", event => { event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL))); self.skipWaiting(); });
+self.addEventListener("activate", event => { event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });
+self.addEventListener("fetch", event => { if (event.request.method !== "GET") return; event.respondWith(caches.match(event.request).then(hit => hit || fetch(event.request).catch(() => caches.match("./index.html")))); });
+self.addEventListener("push", event => { let data = { title: "A little Chrisma surprise!", body: "Something is waiting for you.", url: "./" }; try { data = { ...data, ...event.data.json() }; } catch {} event.waitUntil(self.registration.showNotification(data.title, { body: data.body, icon: "./icon.svg", badge: "./icon.svg", data: { url: data.url || "./" } })); });
+self.addEventListener("notificationclick", event => { event.notification.close(); const url = event.notification.data?.url || "./"; event.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => { const existing = list.find(client => "focus" in client); if (existing) { existing.navigate(url); return existing.focus(); } return clients.openWindow(url); })); });
