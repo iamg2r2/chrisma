@@ -1,0 +1,11 @@
+{
+  "name": "Chrisma",
+  "short_name": "Chrisma",
+  "description": "A little mischief. A little kindness. A lot of Christmas fun.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fff8ec",
+  "theme_color": "#f78b43",
+  "icons": [{ "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
