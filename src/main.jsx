@@ -35,6 +35,13 @@ function App() {
     const {error}=await supabase.auth.signInWithPassword({email:email.trim(),password});
     setBusy(false);setMessage(error?error.message:"Welcome back.");
   }
+  async function resetPassword(){
+    if(!email.trim()){setMessage("Enter your email address first.");return;}
+    setBusy(true);setMessage("");
+    const {error}=await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(),{redirectTo:window.location.origin+import.meta.env.BASE_URL});
+    setBusy(false);setMessage(error?.message||"If an account exists for this email, a password reset link has been sent.");
+  }
+
   async function register(e){
     e.preventDefault();setBusy(true);setMessage("");
     const {data,error}=await supabase.functions.invoke("participant-invites",{body:{action:"register",code:code.trim().toUpperCase(),email:email.trim().toLowerCase()}});
@@ -160,6 +167,7 @@ function App() {
           <label htmlFor="email">EMAIL ADDRESS</label><input id="email" type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" required/>
           {view==="login"&&<><label htmlFor="password">PASSWORD</label><input id="password" type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password" required/></>}
           <button className="action-button" disabled={busy}>{busy?"One moment…":view==="register"?"Claim my invitation ↗":"Sign in ↗"}</button>
+          {view==="login"&&<button className="text-button" type="button" disabled={busy} onClick={resetPassword}>Forgot password?</button>}
         </form>
         {message&&<p className="notice">{message}</p>}
         {view==="register"&&<p className="fine-print">Your invitation is single-use. We’ll send a secure account setup link to your email.</p>}
