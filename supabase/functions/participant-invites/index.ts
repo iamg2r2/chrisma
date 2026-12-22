@@ -33,6 +33,10 @@ Deno.serve(async (req: Request) => {
     if (!/^[A-F0-9]{4}(-[A-F0-9]{4}){3}$/.test(code) || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
       return reply({ error: "Enter a valid invite code and email address." }, 400);
     }
+    const { data: validInvite, error: validationError } = await admin.rpc("chrisma_validate_invite", {
+      p_code_hash: await digest(code),
+    });
+    if (validationError || validInvite !== true) return reply({ error: "That invitation is invalid, expired, or already used." }, 400);
     // Supabase sends the account invitation; the participant sets their password through its secure link.
     const { data: invited, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
       redirectTo: Deno.env.get("APP_SITE_URL") ?? undefined,
