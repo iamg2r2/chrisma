@@ -22,7 +22,7 @@ Deno.serve(async(req:Request)=>{
    if(!authError&&authData.user)actor=authData.user.id;
  }
  if(!actor)return reply({error:"Invalid session"},401);
- let body:{action?:string;target_participant_id?:string;dare_text?:string;dare_id?:string};
+ let body:{action?:string;target_participant_id?:string;recipient_participant_id?:string;dare_text?:string;dare_id?:string;enabled?:boolean};
  try{body=await req.json()}catch{return reply({error:"Invalid JSON"},400)}
  const args={p_actor_user_id:actor};let result:any,error:any;
  switch(body.action){
@@ -35,6 +35,15 @@ Deno.serve(async(req:Request)=>{
  case "submit_dare":
   if(!body.dare_text)return reply({error:"Write your dare first."},400);
   ({data:result,error}=await admin.rpc("chrisma_submit_dare",{...args,p_dare_text:body.dare_text}));break;
+ case "open_dare_settings":({data:result,error}=await admin.rpc("chrisma_open_dare_settings",args));break;
+ case "open_dare_candidates":({data:result,error}=await admin.rpc("chrisma_open_dare_candidates",args));break;
+ case "submit_open_dare":
+  if(!body.dare_text||!body.recipient_participant_id)return reply({error:"Choose a person and write your dare first."},400);
+  ({data:result,error}=await admin.rpc("chrisma_submit_open_dare",{...args,p_recipient_participant_id:body.recipient_participant_id,p_dare_text:body.dare_text}));break;
+ case "set_open_dares":
+  if(typeof body.enabled!=="boolean")return reply({error:"Choose whether Open Dare Mode is on or off."},400);
+  ({data:result,error}=await admin.rpc("chrisma_set_open_dares",{...args,p_enabled:body.enabled}));break;
+ case "open_dare_desk_list":({data:result,error}=await admin.rpc("chrisma_open_dare_desk_list",args));break;
  case "my_dares":({data:result,error}=await admin.rpc("chrisma_my_dares",args));break;
  case "desk_selection_status": {
   ({data:result,error}=await admin.rpc("chrisma_desk_selection_status",{p_actor_user_id:actor}));
