@@ -84,7 +84,7 @@ function App() {
       if(!res.error)setMyDares(res.data?.data||{received:[]});
     }
   }
-  async function sendDare(e){
+  useEffect(()=>{\n    if(!participantToken || gameStatus?.has_selected || gameStatus?.phase!=="in_progress") return;\n    const timer=setInterval(()=>refreshGame(),5000);\n    return ()=>clearInterval(timer);\n  },[participantToken,gameStatus?.has_selected,gameStatus?.phase]);\n\n  async function sendDare(e){
     e.preventDefault();setBusy(true);setMessage("");
     const {data,error}=await supabase.functions.invoke("assignments",{body:{action:"submit_dare",dare_text:dareText.trim()},...participantHeaders()});
     setBusy(false);setMessage(error?.message||data?.error||"Your anonymous dare has been sent.");
@@ -103,7 +103,7 @@ function App() {
     const {data,error}=await supabase.functions.invoke("assignments",{body:{action:"choose",target_participant_id:chosen},...participantHeaders()});
     setBusy(false);
     if(error){setMessage(error.message);await refreshGame();return;}
-    setMessage(data?.data?.circle_completed?"The circle is complete!":"Your choice is safely recorded.");
+    setMessage("Your person is reserved. You can send your dare now.");
     setChosen("");await refreshGame();
   }
   async function startGame(){
@@ -137,21 +137,21 @@ function App() {
     </section>
 
     {session&&isOperator ? <section className="work-area">
-      <div className="section-heading"><span className="mini-label">YOUR LITTLE CONTROL CORNER</span><h2>The Dare Desk <span>✳</span></h2><p>Manage the circle without seeing participant assignments.</p></div>
+      <div className="section-heading"><span className="mini-label">YOUR LITTLE CONTROL CORNER</span><h2>The Dare Desk <span>✳</span></h2><p>Manage participants and the anonymous dare queue without seeing who selected whom.</p></div>
       <div className="paper-card operator-card">
         <div className="card-topline"><span>01 / PARTICIPANTS</span><span className="sticker">ORGANISER</span></div>
         <h3>Bring your people in.</h3><p className="card-copy">One participant name per line. Participants create their own private PIN on first entry.</p>
         <form onSubmit={addParticipants}><label htmlFor="participant-names">WHO’S IN YOUR CIRCLE?</label><textarea id="participant-names" value={names} onChange={e=>setNames(e.target.value)} placeholder={"Alex\nJamie\nTaylor"} rows="6"/><button className="action-button" disabled={busy}>{busy?"Adding…":"Add participants ↗"}</button></form>
         <div className="assignment-start"><h3>Set the shared game PIN</h3><p>Share it privately with participants. They also create their own personal PIN.</p><input type="password" inputMode="numeric" maxLength="10" value={organiserPin} onChange={e=>setOrganiserPin(e.target.value.replace(/\D/g,""))} placeholder="6–10 digit shared PIN"/><button className="action-button" type="button" disabled={busy||organiserPin.length<6} onClick={saveSharedPin}>Save shared PIN ↗</button></div>
         {message&&<p className="notice">{message}</p>}
-        <div className="assignment-start"><h3>Open the private circle</h3><p>Participants choose independently. Assignments remain hidden until the full circle is validated.</p><button className="action-button" type="button" disabled={busy} onClick={startGame}>Open private choices ↗</button></div>
+        <div className="assignment-start"><h3>Open recipient selection</h3><p>Participants select one available person. Each selection immediately removes that person from everyone else’s pool.</p><button className="action-button" type="button" disabled={busy} onClick={startGame}>Open the selection pool ↗</button></div>
         <div className="assignment-start"><h3>Anonymous dare queue</h3><p>Only the recipient and dare are shown here. Copy each dare to the WhatsApp group, then mark it posted.</p><button className="text-button" type="button" onClick={loadDesk}>Refresh dare queue</button>{desk.map(item=><div className="dare-item" key={item.id}><strong>To: {item.recipient_name}</strong><p>{item.dare_text}</p><div><button type="button" onClick={()=>navigator.clipboard.writeText(item.dare_text)}>Copy dare</button><button type="button" onClick={()=>markPosted(item.id)}>Mark posted</button></div></div>)}</div>
         <button className="text-button" onClick={signOut}>Sign out</button>
       </div>
     </section> : participantToken ? <section className="work-area">
       <div className="paper-card participant-card"><span className="mini-label">YOUR PRIVATE CHRISMA SPACE</span><div className="big-sticker">✳</div>
-        <h2>{gameStatus?.phase==="completed"?"The circle is closed.":gameStatus?.has_selected?"Your secret is safe.":"Welcome to the circle."}</h2>
-        {!gameStatus||gameStatus.phase==="not_started"?<p>The organiser is getting the circle ready. Your private selection space will appear when choices open.</p>:gameStatus.phase==="completed"?<><p>Your secret assignment:</p><h3 className="assigned-name">{gameStatus.assigned_person||"Your person"}</h3><p>Only you can see who you are surprising.</p></>:gameStatus.has_selected?<><p>Your choice has been recorded privately.</p><p className="progress-note">{gameStatus.selection_count} of {gameStatus.participant_count} choices made</p></>:<><p>Choose one person from the circle. Your choice is private.</p><form onSubmit={choosePerson}><label htmlFor="target-person">WHO WILL YOU SURPRISE?</label><select id="target-person" value={chosen} onChange={e=>setChosen(e.target.value)} required><option value="">Choose a person…</option>{candidates.map(p=><option key={p.participant_id} value={p.participant_id}>{p.display_name}</option>)}</select><button className="action-button" disabled={busy||!chosen}>{busy?"Saving…":"Keep my choice secret ↗"}</button></form></>}
+        <h2>{gameStatus?.phase==="completed"?"Your person is selected.":gameStatus?.has_selected?"Your person is selected.":"Welcome to the circle."}</h2>
+        {!gameStatus||gameStatus.phase==="not_started"?<p>The organiser is getting the pool ready. You can select an available person as soon as it opens.</p>:gameStatus.phase==="completed"?<><p>You selected:</p><h3 className="assigned-name">{gameStatus.assigned_person||"Your person"}</h3><p>Your selection is private.</p></>:gameStatus.has_selected?<><p>Your person is reserved. You can send your dare now.</p><p className="progress-note">{gameStatus.selection_count} of {gameStatus.participant_count} choices made</p></>:<><p>Choose one available person. The pool updates as people are selected.</p><form onSubmit={choosePerson}><label htmlFor="target-person">WHO WILL YOU SURPRISE?</label><select id="target-person" value={chosen} onChange={e=>setChosen(e.target.value)} required><option value="">Choose a person…</option>{candidates.map(p=><option key={p.participant_id} value={p.participant_id}>{p.display_name}</option>)}</select><button className="action-button" disabled={busy||!chosen}>{busy?"Saving…":"Keep my choice secret ↗"}</button></form></>}
         {gameStatus?.has_selected&&<div className="dare-compose"><h3>Send an anonymous dare</h3><p>Your name stays private.</p><form onSubmit={sendDare}><textarea value={dareText} onChange={e=>setDareText(e.target.value)} placeholder="Write a little Christmas dare…" maxLength={500} required/><button className="action-button" disabled={busy||dareText.trim().length<3}>Send dare ↗</button></form><h3>Your received dares</h3>{(myDares.received||[]).map(item=><div className="dare-item" key={item.id}><p>{item.text}</p></div>)}</div>}
         {message&&<p className="notice">{message}</p>}<button className="text-button" onClick={refreshGame}>Refresh status</button><button className="text-button" onClick={signOut}>Sign out</button>
       </div>
