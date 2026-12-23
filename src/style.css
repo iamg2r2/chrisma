@@ -70,3 +70,6 @@
 .open-dare-compose{border:1px solid #edc99f;border-radius:10px;padding:18px;margin-top:20px}
 .open-dare-compose select{width:100%;margin:8px 0 12px}
 .open-dare-compose textarea{width:100%;margin:8px 0 12px}
+
+.open-dare-review-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.open-dare-review-actions .action-button{flex:1}
