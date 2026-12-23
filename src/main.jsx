@@ -128,11 +128,11 @@ function App() {
   async function signOut(){if(participantToken){await supabase.functions.invoke("chrisma-access",{body:{action:"logout",token:participantToken}});localStorage.removeItem("chrisma_participant_token");setParticipantToken("");}await supabase.auth.signOut();setSession(null);setView("welcome");setGameStatus(null);}
 
   useEffect(()=>{if((session&&!isOperator)||participantToken)refreshGame();},[session,isOperator,participantToken]);
-  if(demoMode) return <main className="app-shell"><header className="topbar"><div className="wordmark"><span className="brand-spark">✳</span>chrisma</div><span className="top-note">THE CHRISTMAS DARE CLUB</span></header><section className="setup-card"><span className="mini-label">ONE LAST LITTLE SETUP</span><h1>Let’s get<br/><em>Chrisma</em> connected.</h1><p>The live participant PIN system is being prepared. Please try again shortly.</p></section></main>;
+  if(demoMode) return <main className="app-shell"><header className="topbar"><img className="jostel-brand" src={import.meta.env.BASE_URL+"jostel-logo.svg"} alt="JosTEL — Joseph’s Technology Enhanced Learning" /><span className="top-note">THE CHRISTMAS DARE CLUB</span></header><section className="setup-card"><span className="mini-label">ONE LAST LITTLE SETUP</span><h1>Let’s get<br/><em>Chrisma</em> connected.</h1><p>The live participant PIN system is being prepared. Please try again shortly.</p></section></main>;
 
   return <main className="app-shell">
     <header className="topbar">
-      <div className="wordmark"><span className="brand-spark">✳</span>chrisma</div>
+      <img className="jostel-brand" src={import.meta.env.BASE_URL+"jostel-logo.svg"} alt="JosTEL — Joseph’s Technology Enhanced Learning" />
       <span className="top-note">A CHRISTMAS DARE CLUB</span>
     </header>
 
