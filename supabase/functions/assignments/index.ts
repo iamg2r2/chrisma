@@ -36,7 +36,7 @@ Deno.serve(async(req:Request)=>{
   if(!body.dare_text)return reply({error:"Write your dare first."},400);
   ({data:result,error}=await admin.rpc("chrisma_submit_dare",{...args,p_dare_text:body.dare_text}));break;
  case "my_dares":({data:result,error}=await admin.rpc("chrisma_my_dares",args));break;
- case "desk_list":({data:result,error}=await admin.rpc("chrisma_desk_list",args));break;
+ case "desk_list":({data:result,error}=await admin.rpc("chrisma_desk_list",args));break;\n case "desk_archive_list":({data:result,error}=await admin.rpc("chrisma_desk_archive_list",args));break;
  case "desk_mark_posted":
   if(!body.dare_id)return reply({error:"Dare ID required."},400);
   ({data:result,error}=await admin.rpc("chrisma_desk_mark_posted",{...args,p_dare_id:body.dare_id}));break;
