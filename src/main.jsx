@@ -84,7 +84,13 @@ function App() {
       if(!res.error)setMyDares(res.data?.data||{received:[]});
     }
   }
-  useEffect(()=>{\n    if(!participantToken || gameStatus?.has_selected || gameStatus?.phase!=="in_progress") return;\n    const timer=setInterval(()=>refreshGame(),5000);\n    return ()=>clearInterval(timer);\n  },[participantToken,gameStatus?.has_selected,gameStatus?.phase]);\n\n  async function sendDare(e){
+  useEffect(()=>{
+    if(!participantToken || gameStatus?.has_selected || gameStatus?.phase!=="in_progress") return;
+    const timer=setInterval(()=>refreshGame(),5000);
+    return ()=>clearInterval(timer);
+  },[participantToken,gameStatus?.has_selected,gameStatus?.phase]);
+
+  async function sendDare(e){
     e.preventDefault();setBusy(true);setMessage("");
     const {data,error}=await supabase.functions.invoke("assignments",{body:{action:"submit_dare",dare_text:dareText.trim()},...participantHeaders()});
     setBusy(false);setMessage(error?.message||data?.error||"Your anonymous dare has been sent.");
