@@ -54,3 +54,19 @@
 .status-picked,.status-pending{font-size:10px;font-weight:900;white-space:nowrap}
 .status-picked{color:#27816d}
 .status-pending{color:#bd592c}
+
+
+/* Two independent private dare streams and the optional open-dare feature */
+.private-dare-streams{display:grid;gap:18px;margin:24px 0}
+.private-dare-section{border-top:1px solid #eadbc4;padding-top:16px}
+.private-dare-section h3{margin:0 0 12px}
+.private-dare-section .dare-item{margin:10px 0}
+.open-dare-admin{border-top:1px solid #eadbc4;padding-top:20px}
+.open-dare-admin .mode-status{font-weight:800;color:#a85d2d;margin:8px 0 18px}
+.open-dare-queue-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px}
+.open-dare-queue-head h4{margin:0}
+.open-dare-review-card{display:grid;gap:8px;margin:12px 0;padding:14px;background:#fff0d9;border-radius:8px}
+.open-dare-review-card .action-button{margin-top:4px}
+.open-dare-compose{border:1px solid #edc99f;border-radius:10px;padding:18px;margin-top:20px}
+.open-dare-compose select{width:100%;margin:8px 0 12px}
+.open-dare-compose textarea{width:100%;margin:8px 0 12px}
