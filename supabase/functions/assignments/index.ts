@@ -36,6 +36,18 @@ Deno.serve(async(req:Request)=>{
   if(!body.dare_text)return reply({error:"Write your dare first."},400);
   ({data:result,error}=await admin.rpc("chrisma_submit_dare",{...args,p_dare_text:body.dare_text}));break;
  case "my_dares":({data:result,error}=await admin.rpc("chrisma_my_dares",args));break;
+ case "desk_selection_status": {
+  const {data:operator,error:operatorError}=await admin.schema("private").from("operator_users").select("user_id").eq("user_id",actor).maybeSingle();
+  if(operatorError||!operator)return reply({error:"not authorized"},403);
+  const [{data:people,error:peopleError},{data:picks,error:picksError}]=await Promise.all([
+   admin.from("participants").select("id,display_name,auth_user_id").eq("is_active",true).order("display_name"),
+   admin.schema("private").from("assignments").select("picker_user_id")
+  ]);
+  if(peopleError||picksError)return reply({error:"Could not load selection status"},500);
+  const picked=new Set((picks||[]).map((item:any)=>item.picker_user_id));
+  result=(people||[]).map((person:any)=>({participant_id:person.id,display_name:person.display_name,has_selected:!!person.auth_user_id&&picked.has(person.auth_user_id)}));
+  break;
+ }
  case "desk_list":({data:result,error}=await admin.rpc("chrisma_desk_list",args));break;
  case "desk_archive_list":({data:result,error}=await admin.rpc("chrisma_desk_archive_list",args));break;
  case "desk_mark_posted":
