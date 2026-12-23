@@ -29,11 +29,11 @@
 
 .batch-actions{display:flex;flex-direction:column;gap:8px}.batch-copy-secondary{width:100%;padding:11px 14px;border:1.5px solid #263653;border-radius:5px;background:#fff8ec;color:#263653;font-weight:800;font-size:12px;cursor:pointer}
 
-/* JosTEL wordmark on a white rounded card with a subtle blue shadow */
-.jostel-wordmark{display:flex;align-items:baseline;gap:0;width:max-content;padding:7px 12px;background:#fff;border-radius:9px;box-shadow:3px 3px 0 #087bd8;font-family:Arial,Helvetica,sans-serif;font-size:34px;font-weight:800;letter-spacing:-2px;line-height:1}
+/* JosTEL wordmark on a clearly rounded white card with a subtle blue shadow */
+.jostel-wordmark{display:flex;align-items:baseline;gap:0;width:max-content;padding:8px 13px;background:#fff;border-radius:16px;box-shadow:3px 3px 0 #087bd8;font-family:Arial,Helvetica,sans-serif;font-size:34px;font-weight:800;letter-spacing:-2px;line-height:1}
 .jostel-wordmark span:first-child{color:#f28a00}
 .jostel-wordmark span:last-child{color:#087bd8}
-@media(max-width:700px){.jostel-wordmark{font-size:29px;padding:5px 9px;border-radius:8px}}
+@media(max-width:700px){.jostel-wordmark{font-size:29px;padding:6px 10px;border-radius:14px}}
 
 /* Date-filtered active and archived Dare Desk */
 .desk-controls{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin:14px 0}
