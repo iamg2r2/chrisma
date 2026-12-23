@@ -26,3 +26,5 @@
 .dare-modal-actions .modal-posted{background:#263653;color:#fff8ec}
 .dare-modal-note{font-size:10px;color:#687286;margin:15px 0 0}
 @keyframes darePop{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+
+.batch-actions{display:flex;flex-direction:column;gap:8px}.batch-copy-secondary{width:100%;padding:11px 14px;border:1.5px solid #263653;border-radius:5px;background:#fff8ec;color:#263653;font-weight:800;font-size:12px;cursor:pointer}
