@@ -79,7 +79,7 @@ function App() {
       const res=await supabase.functions.invoke("assignments",{body:{action:"candidates"},...participantHeaders()});
       if(!res.error)setCandidates(res.data?.data||[]);
     } else setCandidates([]);
-    if(data?.data?.phase==="completed"){
+    if(data?.data?.has_selected || data?.data?.phase==="completed"){
       const res=await supabase.functions.invoke("assignments",{body:{action:"my_dares"},...participantHeaders()});
       if(!res.error)setMyDares(res.data?.data||{received:[]});
     }
@@ -152,7 +152,7 @@ function App() {
       <div className="paper-card participant-card"><span className="mini-label">YOUR PRIVATE CHRISMA SPACE</span><div className="big-sticker">✳</div>
         <h2>{gameStatus?.phase==="completed"?"The circle is closed.":gameStatus?.has_selected?"Your secret is safe.":"Welcome to the circle."}</h2>
         {!gameStatus||gameStatus.phase==="not_started"?<p>The organiser is getting the circle ready. Your private selection space will appear when choices open.</p>:gameStatus.phase==="completed"?<><p>Your secret assignment:</p><h3 className="assigned-name">{gameStatus.assigned_person||"Your person"}</h3><p>Only you can see who you are surprising.</p></>:gameStatus.has_selected?<><p>Your choice has been recorded privately.</p><p className="progress-note">{gameStatus.selection_count} of {gameStatus.participant_count} choices made</p></>:<><p>Choose one person from the circle. Your choice is private.</p><form onSubmit={choosePerson}><label htmlFor="target-person">WHO WILL YOU SURPRISE?</label><select id="target-person" value={chosen} onChange={e=>setChosen(e.target.value)} required><option value="">Choose a person…</option>{candidates.map(p=><option key={p.participant_id} value={p.participant_id}>{p.display_name}</option>)}</select><button className="action-button" disabled={busy||!chosen}>{busy?"Saving…":"Keep my choice secret ↗"}</button></form></>}
-        {gameStatus?.phase==="completed"&&<div className="dare-compose"><h3>Send an anonymous dare</h3><p>Your name stays private.</p><form onSubmit={sendDare}><textarea value={dareText} onChange={e=>setDareText(e.target.value)} placeholder="Write a little Christmas dare…" maxLength={500} required/><button className="action-button" disabled={busy||dareText.trim().length<3}>Send dare ↗</button></form><h3>Your received dares</h3>{(myDares.received||[]).map(item=><div className="dare-item" key={item.id}><p>{item.text}</p></div>)}</div>}
+        {gameStatus?.has_selected&&<div className="dare-compose"><h3>Send an anonymous dare</h3><p>Your name stays private.</p><form onSubmit={sendDare}><textarea value={dareText} onChange={e=>setDareText(e.target.value)} placeholder="Write a little Christmas dare…" maxLength={500} required/><button className="action-button" disabled={busy||dareText.trim().length<3}>Send dare ↗</button></form><h3>Your received dares</h3>{(myDares.received||[]).map(item=><div className="dare-item" key={item.id}><p>{item.text}</p></div>)}</div>}
         {message&&<p className="notice">{message}</p>}<button className="text-button" onClick={refreshGame}>Refresh status</button><button className="text-button" onClick={signOut}>Sign out</button>
       </div>
     </section> : <section className="entry-layout">
