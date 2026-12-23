@@ -5,3 +5,24 @@
 .dare-compose{border-top:1px solid #e8d8bd;margin-top:22px;padding-top:14px}.dare-compose h3{font:600 22px 'Fredoka',sans-serif;margin:12px 0 6px}.dare-compose p{font-size:12px;color:#687286;line-height:1.5}.dare-compose form{display:grid;gap:9px}.dare-compose textarea{width:100%;min-height:95px;padding:13px;border:1.5px solid #263653;border-radius:4px;background:#fffdf8;color:#263653;font:13px 'DM Sans',sans-serif;resize:vertical}.dare-item{margin:10px 0;padding:13px;background:#fff0d5;border:1px solid #e6d4b8;border-radius:5px}.dare-item strong{font-size:12px}.dare-item p{font-size:13px;line-height:1.5;color:#263653}.dare-item div{display:flex;gap:8px;flex-wrap:wrap}.dare-item button{border:1.5px solid #263653;border-radius:4px;padding:8px 11px;background:#fec526;color:#263653;font-size:11px;font-weight:800;cursor:pointer}
 
 .pin-field{position:relative;display:flex;align-items:center}.entry-card .pin-field input{padding-right:66px}.pin-toggle{position:absolute;right:7px;top:50%;transform:translateY(-50%);border:1px solid #d7c6aa;border-radius:4px;background:#fff0d5;color:#263653;padding:6px 9px;font:800 10px "DM Sans",sans-serif;cursor:pointer}.pin-toggle:focus-visible{outline:3px solid #83d5df;outline-offset:2px}
+
+/* Dare Desk pop-up */
+.dare-queue-card{display:block;width:100%;text-align:left;cursor:pointer;transition:transform .16s ease,box-shadow .16s ease;background:#fff0d5}
+.dare-queue-card:hover,.dare-queue-card:focus-visible{transform:translateY(-2px);box-shadow:4px 5px 0 #263653;outline:none}
+.dare-card-kicker{display:block;color:#bd592c;font-size:9px;font-weight:900;letter-spacing:1.5px;margin-bottom:9px}
+.dare-queue-card strong{display:block;font-size:13px}
+.dare-queue-card p{margin:8px 0;color:#263653;font-size:14px;line-height:1.5}
+.dare-card-hint{font-size:10px;font-weight:900;color:#bd592c}
+.queue-empty{padding:15px;background:#fff0d5;color:#687286;font-size:12px}
+.dare-modal-backdrop{position:fixed;inset:0;z-index:1000;background:rgba(25,35,55,.72);display:grid;place-items:center;padding:20px;backdrop-filter:blur(4px)}
+.dare-modal{position:relative;width:min(100%,460px);padding:30px 25px 23px;background:#fff8ec;border:2px solid #263653;box-shadow:9px 10px 0 #f58b3f;border-radius:7px;animation:darePop .22s ease-out}
+.dare-modal-close{position:absolute;right:13px;top:10px;width:34px;height:34px;border:1.5px solid #263653;border-radius:50%;background:#fff0d5;color:#263653;font-size:23px;cursor:pointer}
+.dare-modal h2{font:600 31px/1.12 'Fredoka',sans-serif;color:#263653;margin:8px 35px 19px 0}
+.dare-modal-paper{background:#fff0d5;border:1px solid #e6d4b8;padding:20px 17px;margin:0 0 18px;box-shadow:4px 4px 0 #f4b1a0}
+.dare-modal-paper span{font-size:9px;letter-spacing:1.5px;font-weight:900;color:#bd592c}
+.dare-modal-paper p{font:600 22px/1.35 'Fredoka',sans-serif;color:#263653;margin:10px 0 0;overflow-wrap:anywhere}
+.dare-modal-actions{display:flex;gap:10px;flex-wrap:wrap}
+.dare-modal-actions button{flex:1;min-width:120px;border:1.5px solid #263653;border-radius:4px;padding:12px 14px;background:#fec526;color:#263653;font-size:12px;font-weight:900;cursor:pointer}
+.dare-modal-actions .modal-posted{background:#263653;color:#fff8ec}
+.dare-modal-note{font-size:10px;color:#687286;margin:15px 0 0}
+@keyframes darePop{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
