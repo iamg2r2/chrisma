@@ -44,6 +44,9 @@ Deno.serve(async(req:Request)=>{
   if(typeof body.enabled!=="boolean")return reply({error:"Choose whether Open Dare Mode is on or off."},400);
   ({data:result,error}=await admin.rpc("chrisma_set_open_dares",{...args,p_enabled:body.enabled}));break;
  case "open_dare_desk_list":({data:result,error}=await admin.rpc("chrisma_open_dare_desk_list",args));break;
+ case "reject_open_dare":
+  if(!body.dare_id)return reply({error:"Dare ID required."},400);
+  ({data:result,error}=await admin.rpc("chrisma_reject_open_dare",{...args,p_dare_id:body.dare_id}));break;
  case "my_dares":({data:result,error}=await admin.rpc("chrisma_my_dares",args));break;
  case "desk_selection_status": {
   ({data:result,error}=await admin.rpc("chrisma_desk_selection_status",{p_actor_user_id:actor}));
