@@ -103,7 +103,13 @@ function App() {
     setBusy(false);setMessage(error?.message||data?.error||"Your anonymous dare has been sent.");
     if(!error&&!data?.error){setDareText("");await refreshGame();}
   }
-  async function loadSelectionStatus(){\n    setStatusLoading(true);\n    const {data,error}=await supabase.functions.invoke("assignments",{body:{action:"desk_selection_status"}});\n    setStatusLoading(false);\n    if(error){setMessage(error.message||"Could not load selection status.");return;}\n    setSelectionStatus(data?.data||[]);\n  }
+  async function loadSelectionStatus(){
+    setStatusLoading(true);
+    const {data,error}=await supabase.functions.invoke("assignments",{body:{action:"desk_selection_status"}});
+    setStatusLoading(false);
+    if(error){setMessage(error.message||"Could not load selection status.");return;}
+    setSelectionStatus(data?.data||[]);
+  }
   useEffect(()=>{if(session&&isOperator)loadSelectionStatus();},[session,isOperator]);
   async function loadDesk(){
     const {data,error}=await supabase.functions.invoke("assignments",{body:{action:"desk_list"},...participantHeaders()});
