@@ -4,7 +4,7 @@ import { demoMode, supabase } from "./supabase";
 import "./style.css";
 
 function App() {
-  const [view,setView]=useState("welcome"),[session,setSession]=useState(null),[email,setEmail]=useState(""),[password,setPassword]=useState(""),[code,setCode]=useState(""),[names,setNames]=useState(""),[invites,setInvites]=useState([]),[message,setMessage]=useState(""),[busy,setBusy]=useState(false),[isOperator,setIsOperator]=useState(false),[gameStatus,setGameStatus]=useState(null),[candidates,setCandidates]=useState([]),[chosen,setChosen]=useState(""),[dareText,setDareText]=useState(""),[myDares,setMyDares]=useState({received:[]}),[desk,setDesk]=useState([]);
+  const [view,setView]=useState("welcome"),[session,setSession]=useState(null),[email,setEmail]=useState(""),[password,setPassword]=useState(""),[code,setCode]=useState(""),[names,setNames]=useState(""),[invites,setInvites]=useState([]),[message,setMessage]=useState(""),[busy,setBusy]=useState(false),[isOperator,setIsOperator]=useState(false),[gameStatus,setGameStatus]=useState(null),[candidates,setCandidates]=useState([]),[chosen,setChosen]=useState(""),[dareText,setDareText]=useState(""),[myDares,setMyDares]=useState({received:[]}),[desk,setDesk]=useState([]),[participantToken,setParticipantToken]=useState(()=>sessionStorage.getItem("chrisma_participant_token")||""),[participantName,setParticipantName]=useState(""),[sharedPin,setSharedPin]=useState(""),[personalPin,setPersonalPin]=useState(""),[accessMode,setAccessMode]=useState("login"),[organiserPin,setOrganiserPin]=useState("");
 
   useEffect(()=>{
     if("serviceWorker" in navigator) navigator.serviceWorker.register(import.meta.env.BASE_URL+"sw.js").catch(console.error);
@@ -30,6 +30,10 @@ function App() {
     return ()=>{live=false;};
   },[session]);
 
+  const participantHeaders=()=>participantToken?{headers:{Authorization:"Bearer "+participantToken}}:{};
+  async function participantAccess(e){e.preventDefault();setBusy(true);setMessage("");const {data,error}=await supabase.functions.invoke("chrisma-access",{body:{action:accessMode,name:participantName.trim(),shared_pin:sharedPin,personal_pin:personalPin}});setBusy(false);if(error||data?.error){setMessage(error?.message||data.error);return;}sessionStorage.setItem("chrisma_participant_token",data.token);setParticipantToken(data.token);setParticipantName(data.display_name);setPersonalPin("");setMessage("Welcome, "+data.display_name+"!");}
+  async function saveSharedPin(){setBusy(true);setMessage("");const {data,error}=await supabase.functions.invoke("chrisma-access",{body:{action:"operator_set_shared_pin",shared_pin:organiserPin}});setBusy(false);setMessage(error?.message||data?.error||"Shared game PIN saved.");if(!error&&!data?.error)setOrganiserPin("");}
+  async function addParticipants(e){e.preventDefault();setBusy(true);setMessage("");const list=names.split("\n").map(x=>x.trim()).filter(Boolean);const {data,error}=await supabase.functions.invoke("chrisma-access",{body:{action:"operator_add_names",names:list}});setBusy(false);setMessage(error?.message||data?.error||(data?.created+" participants added."));if(!error&&!data?.error)setNames("");}
   async function signIn(e){
     e.preventDefault();setBusy(true);setMessage("");
     const {error}=await supabase.auth.signInWithPassword({email:email.trim(),password});
@@ -59,35 +63,35 @@ function App() {
   }
 
   async function refreshGame(){
-    const {data,error}=await supabase.functions.invoke("assignments",{body:{action:"status"}});
+    const {data,error}=await supabase.functions.invoke("assignments",{body:{action:"status"},...participantHeaders()});
     if(error){setMessage(error.message);return;}
     setGameStatus(data?.data||null);
     if(data?.data?.phase==="in_progress"&&!data?.data?.has_selected){
-      const res=await supabase.functions.invoke("assignments",{body:{action:"candidates"}});
+      const res=await supabase.functions.invoke("assignments",{body:{action:"candidates"},...participantHeaders()});
       if(!res.error)setCandidates(res.data?.data||[]);
     }
     if(data?.data?.phase==="completed"){
-      const res=await supabase.functions.invoke("assignments",{body:{action:"my_dares"}});
+      const res=await supabase.functions.invoke("assignments",{body:{action:"my_dares"},...participantHeaders()});
       if(!res.error)setMyDares(res.data?.data||{received:[]});
     }
   }
   async function sendDare(e){
     e.preventDefault();setBusy(true);setMessage("");
-    const {data,error}=await supabase.functions.invoke("assignments",{body:{action:"submit_dare",dare_text:dareText.trim()}});
+    const {data,error}=await supabase.functions.invoke("assignments",{body:{action:"submit_dare",dare_text:dareText.trim()},...participantHeaders()});
     setBusy(false);setMessage(error?.message||data?.error||"Your anonymous dare has been sent.");
     if(!error&&!data?.error){setDareText("");await refreshGame();}
   }
   async function loadDesk(){
-    const {data,error}=await supabase.functions.invoke("assignments",{body:{action:"desk_list"}});
+    const {data,error}=await supabase.functions.invoke("assignments",{body:{action:"desk_list"},...participantHeaders()});
     if(error)setMessage(error.message);else setDesk(data?.data||[]);
   }
   async function markPosted(id){
-    const {data,error}=await supabase.functions.invoke("assignments",{body:{action:"desk_mark_posted",dare_id:id}});
+    const {data,error}=await supabase.functions.invoke("assignments",{body:{action:"desk_mark_posted",dare_id:id},...participantHeaders()});
     if(error)setMessage(error.message);else{setDesk(items=>items.filter(item=>item.id!==id));setMessage("Marked as posted.");}
   }
   async function choosePerson(e){
     e.preventDefault();setBusy(true);setMessage("");
-    const {data,error}=await supabase.functions.invoke("assignments",{body:{action:"choose",target_participant_id:chosen}});
+    const {data,error}=await supabase.functions.invoke("assignments",{body:{action:"choose",target_participant_id:chosen},...participantHeaders()});
     setBusy(false);
     if(error){setMessage(error.message);await refreshGame();return;}
     setMessage(data?.data?.circle_completed?"The circle is complete!":"Your choice is safely recorded.");
@@ -95,11 +99,11 @@ function App() {
   }
   async function startGame(){
     setBusy(true);setMessage("");
-    const {data,error}=await supabase.functions.invoke("assignments",{body:{action:"start"}});
+    const {data,error}=await supabase.functions.invoke("assignments",{body:{action:"start"},...participantHeaders()});
     setBusy(false);setMessage(error?.message||"Private choices are now open.");
     await refreshGame();
   }
-  async function signOut(){await supabase.auth.signOut();setSession(null);setView("welcome");setGameStatus(null);}
+  async function signOut(){if(participantToken){await supabase.functions.invoke("chrisma-access",{body:{action:"logout",token:participantToken}});sessionStorage.removeItem("chrisma_participant_token");setParticipantToken("");}await supabase.auth.signOut();setSession(null);setView("welcome");setGameStatus(null);}
 
   useEffect(()=>{if(session&&!isOperator)refreshGame();},[session,isOperator]);
   if(demoMode) return <main className="app-shell"><header className="topbar"><div className="wordmark"><span className="brand-spark">✳</span>chrisma</div><span className="top-note">THE CHRISTMAS DARE CLUB</span></header><section className="setup-card"><span className="mini-label">ONE LAST LITTLE SETUP</span><h1>Let’s get<br/><em>Chrisma</em> connected.</h1><p>The live registration flow is ready in the app code. Add the Supabase project URL and publishable key to your deployment environment, then set VITE_DEMO_MODE to false.</p><p>Project: <strong>rsnwqsypdldklqxywoor</strong></p></section></main>;
@@ -126,20 +130,20 @@ function App() {
     {session&&isOperator ? <section className="work-area">
       <div className="section-heading"><span className="mini-label">YOUR LITTLE CONTROL CORNER</span><h2>The Dare Desk <span>✳</span></h2><p>Start by adding the people in your Christmas circle.</p></div>
       <div className="paper-card operator-card">
-        <div className="card-topline"><span>01 / INVITATIONS</span><span className="sticker">ORGANISER</span></div>
-        <h3>Bring your people in.</h3><p className="card-copy">One participant name per line. Each invitation code can be used once and expires in 30 days.</p>
-        <form onSubmit={createInvites}>
+        <div className="card-topline"><span>01 / PARTICIPANTS</span><span className="sticker">ORGANISER</span></div>
+        <h3>Bring your people in.</h3><p className="card-copy">Add one name per line. Participants create their own private PIN when they first enter.</p>
+        <form onSubmit={addParticipants}>
           <label htmlFor="participant-names">WHO’S IN YOUR CIRCLE?</label>
           <textarea id="participant-names" value={names} onChange={e=>setNames(e.target.value)} placeholder={"Alex\nJamie\nTaylor"} rows="6"/>
-          <button className="action-button" disabled={busy}>{busy?"Making codes…":"Create invite codes ↗"}</button>
+          <button className="action-button" disabled={busy}>{busy?"Adding…":"Add participants ↗"}</button>
         </form>
-        {invites.length>0&&<div className="invite-list">{invites.map(item=><div className="invite-row" key={item.code}><div><strong>{item.display_name}</strong><code>{item.code}</code></div><button type="button" onClick={()=>navigator.clipboard.writeText(item.code)}>Copy code</button></div>)}</div>}
+        <div className="assignment-start"><h3>Set the shared game PIN</h3><p>Share this PIN privately with participants. Each person also creates their own personal PIN.</p><input type="password" inputMode="numeric" maxLength="10" value={organiserPin} onChange={e=>setOrganiserPin(e.target.value.replace(/\\D/g,""))} placeholder="6–10 digit shared PIN"/><button className="action-button" type="button" disabled={busy||organiserPin.length<6} onClick={saveSharedPin}>Save shared PIN ↗</button></div>
         {message&&<p className="notice">{message}</p>}
         <div className="assignment-start"><h3>Open the private circle</h3><p>Participants choose independently. Nobody is handed a turn, and assignments remain hidden until the full circle is validated.</p><button className="action-button" type="button" disabled={busy} onClick={startGame}>Open private choices ↗</button></div>
         <div className="assignment-start"><h3>Anonymous dare queue</h3><p>Only the recipient and dare are shown here. Copy each dare to the Christmas Dare Desk WhatsApp group, then mark it posted.</p><button className="text-button" type="button" onClick={loadDesk}>Refresh dare queue</button>{desk.map(item=><div className="dare-item" key={item.id}><strong>To: {item.recipient_name}</strong><p>{item.dare_text}</p><div><button type="button" onClick={()=>navigator.clipboard.writeText(item.dare_text)}>Copy dare</button><button type="button" onClick={()=>markPosted(item.id)}>Mark posted</button></div></div>)}</div>
         <button className="text-button" onClick={signOut}>Sign out</button>
       </div>
-    </section> : session ? <section className="work-area">
+    </section> : participantToken ? <section className="work-area">
       <div className="paper-card participant-card">
         <span className="mini-label">YOUR PRIVATE CHRISMA SPACE</span><div className="big-sticker">✳</div>
         <h2>{gameStatus?.phase==="completed"?"The circle is closed.":gameStatus?.has_selected?"Your secret is safe.":"Welcome to the circle."}</h2>
@@ -151,7 +155,7 @@ function App() {
         {message&&<p className="notice">{message}</p>}
         <button className="text-button" onClick={refreshGame}>Refresh status</button><button className="text-button" onClick={signOut}>Sign out</button>
       </div>
-    </section> : <section className="entry-layout">
+    </section> : <section className="entry-layout"><div className="paper-card entry-card"><div className="card-topline"><span>YOUR LITTLE INVITATION</span><span className="tiny-stars">✦ ✦ ✦</span></div><h2>{accessMode==="setup"?"Create your private PIN.":"Come on in."}</h2><p className="entry-subtitle">Enter your name, the shared game PIN and your own personal PIN.</p><div className="mode-switch"><button className={accessMode==="login"?"selected":""} onClick={()=>{setAccessMode("login");setMessage("");}}>I’m participating</button><button className={accessMode==="setup"?"selected":""} onClick={()=>{setAccessMode("setup");setMessage("");}}>First time here</button></div><form onSubmit={participantAccess}><label htmlFor="participant-name">YOUR NAME</label><input id="participant-name" value={participantName} onChange={e=>setParticipantName(e.target.value)} placeholder="Name used by the organiser" autoComplete="name" required/><label htmlFor="shared-pin">SHARED GAME PIN</label><input id="shared-pin" type="password" inputMode="numeric" maxLength="10" value={sharedPin} onChange={e=>setSharedPin(e.target.value.replace(/\\D/g,""))} required/><label htmlFor="personal-pin">YOUR PERSONAL PIN</label><input id="personal-pin" type="password" inputMode="numeric" maxLength="10" value={personalPin} onChange={e=>setPersonalPin(e.target.value.replace(/\\D/g,""))} required/><button className="action-button" disabled={busy||participantName.trim().length===0||sharedPin.length<6||personalPin.length<6}>{busy?"One moment…":accessMode==="setup"?"Create my PIN ↗":"Sign in ↗"}</button></form>{message&&<p className="notice">{message}</p>}<div className="entry-footer">A SMALL CIRCLE. A BIG FEELING. <span>♥</span></div></div>
       <div className="entry-aside">
         <span className="mini-label">HOW TO JOIN</span>
         <div className="mini-card yellow"><span className="card-number">01</span><div className="mini-illustration smile-illustration">☺</div><h3>Get your invite.</h3><p>Your organiser will give you a personal invitation code.</p></div>
