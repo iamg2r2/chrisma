@@ -9,13 +9,22 @@ Deno.serve(async(req:Request)=>{
  if(!url||!anon||!service)return reply({error:"Server configuration incomplete"},500);
  const token=(req.headers.get("Authorization")??"").replace(/^Bearer\s+/i,"");
  if(!token)return reply({error:"Authentication required"},401);
- const auth=createClient(url,anon,{auth:{persistSession:false,autoRefreshToken:false}});
- const {data:authData,error:authError}=await auth.auth.getUser(token);
- if(authError||!authData.user)return reply({error:"Invalid session"},401);
  const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
+ const tokenHash=await (async()=>{const bytes=new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token)));return [...bytes].map(x=>x.toString(16).padStart(2,"0")).join("");})();
+ const {data:participantSessions}=await admin.rpc("chrisma_validate_participant_session",{p_token_hash:tokenHash});
+ const participantSession=Array.isArray(participantSessions)?participantSessions[0]:null;
+ let actor:string|null=participantSession?.auth_user_id??null;
+ if(participantSession){
+   await admin.from("participant_sessions").update({last_seen_at:new Date().toISOString()}).eq("token_hash",tokenHash);
+ } else {
+   const auth=createClient(url,anon,{auth:{persistSession:false,autoRefreshToken:false}});
+   const {data:authData,error:authError}=await auth.auth.getUser(token);
+   if(!authError&&authData.user)actor=authData.user.id;
+ }
+ if(!actor)return reply({error:"Invalid session"},401);
  let body:{action?:string;target_participant_id?:string;dare_text?:string;dare_id?:string};
  try{body=await req.json()}catch{return reply({error:"Invalid JSON"},400)}
- const actor=authData.user.id;const args={p_actor_user_id:actor};let result:any,error:any;
+ const args={p_actor_user_id:actor};let result:any,error:any;
  switch(body.action){
  case "status":({data:result,error}=await admin.rpc("chrisma_assignment_status",args));break;
  case "candidates":({data:result,error}=await admin.rpc("chrisma_assignment_candidates",args));break;
