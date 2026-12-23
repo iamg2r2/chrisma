@@ -65,12 +65,20 @@ function App() {
 
   async function refreshGame(){
     const {data,error}=await supabase.functions.invoke("assignments",{body:{action:"status"},...participantHeaders()});
-    if(error){setMessage(error.message);return;}
+    if(error){
+      if(participantToken&&error.status===401){
+        await supabase.functions.invoke("chrisma-access",{body:{action:"logout",token:participantToken}});
+        sessionStorage.removeItem("chrisma_participant_token");
+        setParticipantToken("");
+        setMessage("Your private session has expired. Please sign in again.");
+      } else setMessage(error.message||"Could not refresh your game status.");
+      return;
+    }
     setGameStatus(data?.data||null);
     if(data?.data?.phase==="in_progress"&&!data?.data?.has_selected){
       const res=await supabase.functions.invoke("assignments",{body:{action:"candidates"},...participantHeaders()});
       if(!res.error)setCandidates(res.data?.data||[]);
-    }
+    } else setCandidates([]);
     if(data?.data?.phase==="completed"){
       const res=await supabase.functions.invoke("assignments",{body:{action:"my_dares"},...participantHeaders()});
       if(!res.error)setMyDares(res.data?.data||{received:[]});
